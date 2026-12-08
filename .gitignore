@@ -1,0 +1,17 @@
+# Generado en la compilacion
+build/
+*.xcodeproj/
+Payload/
+*.ipa
+compilado/
+
+# Sistema
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Nunca subir secretos ni configuracion local
+.env
+*.p12
+*.mobileprovision
+.claude/settings.local.json
