@@ -23,6 +23,18 @@ usan la dirección noreply de GitHub (configurada solo en este repo). Revisar `g
   (`TecladoView.swift`, Do2–Do7) y sus nombres (Do central = Do4). Probado en el iPhone con el teclado: funciona.
 - El teclado se encoge para caber entero en el ancho de la pantalla (sin desplazamiento).
 
+- Teclado del usuario: 88 teclas. "Tocar libre" (`ContentView`) enseña las 88 encogidas al ancho.
+- **Lecciones** (estilo Simply Piano / Duolingo; el usuario quiere aprender a la vez partitura, teclas y acordes):
+  `Curso.swift` (unidades → lecciones → pasos: explicación o "tocar" con ayuda guiada / pentagrama / nombre),
+  `LeccionView.swift` (comprueba lo que se toca con `midi.pulsaciones`; 2 fallos → enseña la tecla; estrellas:
+  0 fallos = 3, ≤3 = 2, resto 1), `InicioView.swift` (camino; cada lección se desbloquea al terminar la anterior),
+  `Progreso.swift` (estrellas y aciertos/fallos por nota en UserDefaults). Acordes: valen en cualquier octava.
+- Partitura: `Pentagrama.swift` dibuja con la fuente **Bravura** (SMuFL, SIL OFL; `Recursos/Bravura.otf`, licencia al
+  lado) por Core Text: 1 cuerpo = 4 espacios; origen de la clave de sol en la 2.ª línea, de fa en la 4.ª; redondas.
+
+## Pendiente (pedido por el usuario)
+- **Notas cayendo** hacia las teclas (como los tutoriales de YouTube / Synthesia) para tocar canciones.
+
 ## Plan
 Usuario que empieza desde cero; app solo para él, sin IA. Plan por niveles: notas y postura → escala de Do
 con metrónomo → tríadas mayores/menores → inversiones → séptimas → progresiones → manos separadas → ritmo.

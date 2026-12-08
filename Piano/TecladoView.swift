@@ -2,13 +2,17 @@ import SwiftUI
 
 /// Teclado de piano que ilumina las notas pulsadas.
 struct TecladoView: View {
-    /// Primera y ultima nota MIDI (la primera debe ser un Do).
+    /// Primera y ultima nota MIDI (la primera debe ser una tecla blanca).
     let desde: Int
     let hasta: Int
     let pulsadas: Set<UInt8>
 
     var anchoBlanca: CGFloat = 32
     var alto: CGFloat = 170
+    /// Colores que mandan sobre todo lo demas (pistas, aciertos, fallos).
+    var colores: [Int: Color] = [:]
+    /// Escribir el nombre en todas las teclas blancas (si no, solo en los Do).
+    var nombres = false
 
     private var blancas: [Int] {
         (desde...hasta).filter { !Notas.esNegra($0) }
@@ -23,7 +27,6 @@ struct TecladoView: View {
             HStack(spacing: 0) {
                 ForEach(blancas, id: \.self) { nota in
                     teclaBlanca(nota)
-                        .id(nota)
                 }
             }
             ForEach(negras, id: \.self) { nota in
@@ -38,19 +41,30 @@ struct TecladoView: View {
         pulsadas.contains(UInt8(nota))
     }
 
+    private func color(_ nota: Int, normal: Color) -> Color {
+        if let elegido = colores[nota] { return elegido }
+        return estaPulsada(nota) ? .acento : normal
+    }
+
+    private func rotulo(_ nota: Int) -> String? {
+        if nombres { return Notas.nombre(nota) }
+        if nota % 12 == 0 { return anchoBlanca < 18 ? Notas.nombre(nota) : Notas.nombreConOctava(nota) }
+        return nil
+    }
+
     private func teclaBlanca(_ nota: Int) -> some View {
-        let pulsada = estaPulsada(nota)
+        let relleno = color(nota, normal: .white)
         return ZStack(alignment: .bottom) {
             Rectangle()
-                .fill(pulsada ? Color.acento : Color.white)
+                .fill(relleno)
             Rectangle()
                 .stroke(Color.black.opacity(0.35), lineWidth: 1)
-            if nota % 12 == 0 {
-                Text(anchoBlanca < 18 ? Notas.nombre(nota) : Notas.nombreConOctava(nota))
+            if let texto = rotulo(nota) {
+                Text(texto)
                     .font(.system(size: min(10, anchoBlanca * 0.55), weight: .medium))
                     .minimumScaleFactor(0.5)
                     .lineLimit(1)
-                    .foregroundColor(pulsada ? .white : .gray)
+                    .foregroundColor(relleno == .white ? .gray : .black.opacity(0.6))
                     .padding(.bottom, 4)
             }
         }
@@ -59,7 +73,7 @@ struct TecladoView: View {
 
     private func teclaNegra(_ nota: Int) -> some View {
         RoundedRectangle(cornerRadius: 3)
-            .fill(estaPulsada(nota) ? Color.acento : Color.black)
+            .fill(color(nota, normal: .black))
             .frame(width: anchoBlanca * 0.6, height: alto * 0.62)
     }
 

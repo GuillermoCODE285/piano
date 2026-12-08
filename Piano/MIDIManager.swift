@@ -1,3 +1,4 @@
+import Combine
 import CoreMIDI
 import Foundation
 
@@ -6,6 +7,9 @@ final class MIDIManager: ObservableObject {
     @Published private(set) var notasPulsadas: Set<UInt8> = []
     @Published private(set) var dispositivos: [String] = []
     @Published private(set) var registro: [String] = []
+
+    /// Avisa de cada tecla que se pulsa (en el hilo principal, despues de actualizar `notasPulsadas`).
+    let pulsaciones = PassthroughSubject<UInt8, Never>()
 
     private var cliente = MIDIClientRef()
     private var puerto = MIDIPortRef()
@@ -113,6 +117,7 @@ final class MIDIManager: ObservableObject {
             for cambio in cambios {
                 if cambio.pulsada {
                     self.notasPulsadas.insert(cambio.nota)
+                    self.pulsaciones.send(cambio.nota)
                 } else {
                     self.notasPulsadas.remove(cambio.nota)
                 }

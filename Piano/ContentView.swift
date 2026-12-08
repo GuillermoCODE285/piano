@@ -26,11 +26,11 @@ struct ContentView: View {
 
             Spacer()
 
-            // El teclado entero (Do2–Do7, 36 teclas blancas) cabe siempre en el ancho de la pantalla
+            // Las 88 teclas (La0–Do8, 52 blancas) caben siempre en el ancho de la pantalla
             GeometryReader { geo in
-                let ancho = (geo.size.width - 16) / 36
-                TecladoView(desde: 36, hasta: 96, pulsadas: midi.notasPulsadas,
-                            anchoBlanca: ancho, alto: min(170, ancho * 6))
+                let ancho = (geo.size.width - 16) / 52
+                TecladoView(desde: 21, hasta: 108, pulsadas: midi.notasPulsadas,
+                            anchoBlanca: ancho, alto: min(170, ancho * 6.5))
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
             }
             .frame(height: 170)
@@ -38,6 +38,8 @@ struct ContentView: View {
         .padding(.vertical)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.fondo.ignoresSafeArea())
+        .navigationTitle("Tocar libre")
+        .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $verRegistro) { registro }
     }
 
