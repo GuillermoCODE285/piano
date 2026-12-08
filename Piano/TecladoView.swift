@@ -46,10 +46,12 @@ struct TecladoView: View {
             Rectangle()
                 .stroke(Color.black.opacity(0.35), lineWidth: 1)
             if nota % 12 == 0 {
-                Text(Notas.nombreConOctava(nota))
-                    .font(.system(size: 10, weight: .medium))
+                Text(anchoBlanca < 18 ? Notas.nombre(nota) : Notas.nombreConOctava(nota))
+                    .font(.system(size: min(10, anchoBlanca * 0.55), weight: .medium))
+                    .minimumScaleFactor(0.5)
+                    .lineLimit(1)
                     .foregroundColor(pulsada ? .white : .gray)
-                    .padding(.bottom, 6)
+                    .padding(.bottom, 4)
             }
         }
         .frame(width: anchoBlanca, height: alto)

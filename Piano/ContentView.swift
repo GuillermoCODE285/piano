@@ -26,13 +26,14 @@ struct ContentView: View {
 
             Spacer()
 
-            ScrollViewReader { lector in
-                ScrollView(.horizontal, showsIndicators: false) {
-                    TecladoView(desde: 36, hasta: 96, pulsadas: midi.notasPulsadas)
-                }
-                // Al abrir, centra el teclado en el Do central (nota 60)
-                .onAppear { lector.scrollTo(60, anchor: .center) }
+            // El teclado entero (Do2–Do7, 36 teclas blancas) cabe siempre en el ancho de la pantalla
+            GeometryReader { geo in
+                let ancho = (geo.size.width - 16) / 36
+                TecladoView(desde: 36, hasta: 96, pulsadas: midi.notasPulsadas,
+                            anchoBlanca: ancho, alto: min(170, ancho * 6))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
             }
+            .frame(height: 170)
         }
         .padding(.vertical)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

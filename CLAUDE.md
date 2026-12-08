@@ -20,7 +20,8 @@ usan la dirección noreply de GitHub (configurada solo en este repo). Revisar `g
 
 ## Estado
 - Esqueleto: lee todos los teclados MIDI (CoreMIDI, `MIDIManager.swift`), pinta las teclas pulsadas
-  (`TecladoView.swift`, Do2–Do7) y sus nombres (Do central = Do4).
+  (`TecladoView.swift`, Do2–Do7) y sus nombres (Do central = Do4). Probado en el iPhone con el teclado: funciona.
+- El teclado se encoge para caber entero en el ancho de la pantalla (sin desplazamiento).
 
 ## Plan
 Usuario que empieza desde cero; app solo para él, sin IA. Plan por niveles: notas y postura → escala de Do
