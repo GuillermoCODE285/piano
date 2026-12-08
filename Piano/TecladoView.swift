@@ -79,7 +79,16 @@ struct TecladoView: View {
 
     /// Las teclas negras van sobre la union de la blanca anterior y la siguiente.
     private func posicionNegra(_ nota: Int) -> CGFloat {
-        let anterior = blancas.firstIndex(of: nota - 1) ?? 0
-        return CGFloat(anterior + 1) * anchoBlanca - anchoBlanca * 0.3
+        TecladoView.marco(nota, desde: desde, anchoBlanca: anchoBlanca).x
+    }
+
+    /// Posicion horizontal y ancho de una tecla, igual que en el dibujo (`desde` debe ser blanca).
+    static func marco(_ nota: Int, desde: Int, anchoBlanca: CGFloat) -> (x: CGFloat, ancho: CGFloat) {
+        let blancasAntes = Notas.diatonico(nota) - Notas.diatonico(desde)
+        if Notas.esNegra(nota) {
+            // diatonico() de una negra es el de la blanca de su izquierda, que ya esta antes
+            return (CGFloat(blancasAntes + 1) * anchoBlanca - anchoBlanca * 0.3, anchoBlanca * 0.6)
+        }
+        return (CGFloat(blancasAntes) * anchoBlanca, anchoBlanca)
     }
 }

@@ -12,6 +12,34 @@ struct InicioView: View {
                 VStack(alignment: .leading, spacing: 28) {
                     estadoTeclado
 
+                    NavigationLink {
+                        CancionesView()
+                    } label: {
+                        HStack(spacing: 14) {
+                            ZStack {
+                                Circle().fill(Color.manoIzquierda)
+                                Image(systemName: "music.note.list")
+                                    .font(.system(size: 16, weight: .semibold))
+                                    .foregroundColor(.white)
+                            }
+                            .frame(width: 42, height: 42)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("Canciones")
+                                    .font(.headline)
+                                    .foregroundColor(.white)
+                                Text("Notas que caen hacia las teclas")
+                                    .font(.subheadline)
+                                    .foregroundColor(.textoSecundario)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .foregroundColor(.textoSecundario)
+                        }
+                        .padding(12)
+                        .background(Color.superficie)
+                        .cornerRadius(14)
+                    }
+
                     ForEach(Curso.unidades) { unidad in
                         VStack(alignment: .leading, spacing: 10) {
                             Text(unidad.titulo)

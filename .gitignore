@@ -5,6 +5,11 @@ Payload/
 *.ipa
 compilado/
 
+# Canciones propias (pueden tener derechos de autor): nunca al repositorio publico
+Canciones/
+*.mid
+*.midi
+
 # Sistema
 .DS_Store
 Thumbs.db

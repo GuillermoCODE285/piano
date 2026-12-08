@@ -32,8 +32,15 @@ usan la dirección noreply de GitHub (configurada solo en este repo). Revisar `g
 - Partitura: `Pentagrama.swift` dibuja con la fuente **Bravura** (SMuFL, SIL OFL; `Recursos/Bravura.otf`, licencia al
   lado) por Core Text: 1 cuerpo = 4 espacios; origen de la clave de sol en la 2.ª línea, de fa en la 4.ª; redondas.
 
-## Pendiente (pedido por el usuario)
-- **Notas cayendo** hacia las teclas (como los tutoriales de YouTube / Synthesia) para tocar canciones.
+- **Canciones con notas cayendo** (estilo Synthesia): `CancionesView` (lista), `CancionView` (Canvas + teclado
+  alineados con `TecladoView.marco`), `Reproductor` (reloj con CADisplayLink; modo Espera = se para hasta tocar
+  el grupo de notas; modo Ritmo = margen ±0,25 s reales; manos, solo melodía, velocidad 50/75/100 %).
+  Mano derecha naranja, izquierda azul `#4F8EF7`. Se ven 3 s reales por delante.
+  Incluidas (libres de derechos, en `Canciones.swift`): Estrellita, Martinillo, Himno de la alegría (2 manos), Cumpleaños feliz.
+  **Canciones con derechos: NUNCA en el repo** (`.gitignore` bloquea `*.mid` y `Canciones/`). El usuario las añade en la
+  app desde Archivos/OneDrive; se copian a Documents de la app (visible en Archivos → En mi iPhone → Piano).
+  Lectura de `.mid` con AudioToolbox (`MusicSequence`): sin batería (canal 10); con varias pistas la más aguda = derecha.
+  Copia local de prueba: `Panel\Proyectos\Piano\Canciones\` (fuera del repo).
 
 ## Plan
 Usuario que empieza desde cero; app solo para él, sin IA. Plan por niveles: notas y postura → escala de Do
