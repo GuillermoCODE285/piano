@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Una leccion: explicaciones y ejercicios que se comprueban con el teclado MIDI.
+/// Una leccion: explicaciones, notas, acordes, piezas y preguntas que se comprueban con el teclado MIDI.
 struct LeccionView: View {
     let leccion: Leccion
 
@@ -17,6 +17,9 @@ struct LeccionView: View {
     @State private var bloqueado = false
     @State private var terminada = false
     @State private var cuentaAtras: CGFloat = 0
+    @State private var pistaPieza: Set<Int> = []
+    @State private var opcionesMal: Set<Int> = []
+    @State private var opcionBien: Int?
 
     private var paso: Paso? {
         pasos.indices.contains(indice) ? pasos[indice] : nil
@@ -33,6 +36,7 @@ struct LeccionView: View {
                 resultado
             } else if let paso {
                 contenido(paso)
+                    .id(indice)
                 teclado(paso)
             }
         }
@@ -41,18 +45,24 @@ struct LeccionView: View {
         .onAppear {
             if pasos.isEmpty { pasos = leccion.pasos() }
         }
-        .onReceive(midi.pulsaciones) { nota in
-            evaluar(Int(nota))
+        .onReceive(midi.pulsaciones) { evento in
+            evaluar(Int(evento.nota))
         }
         .task(id: "\(indice)-\(pasos.count)-\(terminada)") {
-            await avanceAutomatico()
+            await alEmpezarPaso()
         }
     }
 
-    /// Las explicaciones pasan solas: 2 s + un cuarto de segundo por palabra (lo que se tarda en leerlas).
-    private func avanceAutomatico() async {
+    /// Las explicaciones pasan solas (2 s + un cuarto de segundo por palabra) y las preguntas de oido suenan.
+    private func alEmpezarPaso() async {
         cuentaAtras = 0
-        guard !terminada, let paso, case .explicacion(let titulo, let texto) = paso.tipo else { return }
+        guard !terminada, let paso else { return }
+        if case .pregunta(let pregunta) = paso.tipo, !pregunta.sonido.isEmpty {
+            try? await Task.sleep(nanoseconds: 400_000_000)
+            if !Task.isCancelled { Sintetizador.tocar(pregunta.sonido, separadas: pregunta.separadas) }
+            return
+        }
+        guard case .explicacion(let titulo, let texto) = paso.tipo else { return }
         let palabras = (titulo + " " + texto).split(separator: " ").count
         let segundos = 2.0 + Double(palabras) * 0.25
         withAnimation(.linear(duration: segundos)) { cuentaAtras = 1 }
@@ -78,12 +88,34 @@ struct LeccionView: View {
         .padding(.horizontal)
     }
 
+    @ViewBuilder
     private func contenido(_ paso: Paso) -> some View {
+        switch paso.tipo {
+        case .pieza(let pieza, let metronomo, let ayuda):
+            VStack {
+                Spacer(minLength: 0)
+                PiezaView(pieza: pieza, titulo: paso.enunciado ?? "Toca la pieza", metronomo: metronomo, ayuda: ayuda,
+                          pista: $pistaPieza) { fallosPieza in
+                    fallos += fallosPieza
+                    avanzar()
+                }
+                .padding(.horizontal)
+                Spacer(minLength: 0)
+            }
+        case .pregunta(let pregunta):
+            preguntaVista(pregunta, paso)
+        default:
+            notaOExplicacion(paso)
+        }
+    }
+
+    private func notaOExplicacion(_ paso: Paso) -> some View {
         VStack(spacing: 8) {
             Spacer(minLength: 0)
             Text(titulo(paso))
                 .font(.title3.weight(.semibold))
                 .multilineTextAlignment(.center)
+                .padding(.horizontal)
 
             if case .explicacion(_, let texto) = paso.tipo {
                 Text(texto)
@@ -102,12 +134,7 @@ struct LeccionView: View {
             }
 
             if muestraPentagrama(paso) {
-                PentagramaView(clave: paso.clave, notas: paso.notas)
-                    .frame(maxWidth: 380, minHeight: 90, idealHeight: 170, maxHeight: 180)
-                    .padding(.vertical, 6)
-                    .padding(.horizontal, 12)
-                    .background(Color.superficie)
-                    .cornerRadius(12)
+                partitura(paso)
             }
 
             Text(mensaje)
@@ -133,16 +160,73 @@ struct LeccionView: View {
         .frame(maxWidth: .infinity)
     }
 
+    private func partitura(_ paso: Paso) -> some View {
+        PartituraView(partitura: paso.partitura)
+            .frame(maxWidth: paso.melodia ? 420 : 380, minHeight: 90, idealHeight: paso.doble ? 230 : 170,
+                   maxHeight: paso.doble ? 240 : 180)
+            .padding(.vertical, 6)
+            .padding(.horizontal, 12)
+            .background(Color.superficie)
+            .cornerRadius(12)
+    }
+
+    private func preguntaVista(_ pregunta: Pregunta, _ paso: Paso) -> some View {
+        VStack(spacing: 12) {
+            Spacer(minLength: 0)
+            Text(pregunta.texto)
+                .font(.title3.weight(.semibold))
+                .multilineTextAlignment(.center)
+                .padding(.horizontal)
+
+            if !paso.notas.isEmpty {
+                partitura(paso)
+            }
+
+            if !pregunta.sonido.isEmpty {
+                Button {
+                    Sintetizador.tocar(pregunta.sonido, separadas: pregunta.separadas)
+                } label: {
+                    Label("Escuchar otra vez", systemImage: "speaker.wave.2.fill")
+                }
+                .buttonStyle(.bordered)
+                .tint(.white)
+            }
+
+            HStack(spacing: 10) {
+                ForEach(pregunta.opciones.indices, id: \.self) { i in
+                    Button {
+                        responder(i, pregunta)
+                    } label: {
+                        Text(pregunta.opciones[i])
+                            .font(.headline)
+                            .frame(minWidth: 70)
+                            .padding(.vertical, 6)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(opcionBien == i ? .green : (opcionesMal.contains(i) ? .red : Color.superficie2))
+                    .disabled(opcionesMal.contains(i) || opcionBien != nil)
+                }
+            }
+
+            Text(mensaje)
+                .font(.subheadline.weight(.medium))
+                .foregroundColor(.textoSecundario)
+                .frame(height: 20)
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
     private func teclado(_ paso: Paso) -> some View {
         let blancas = (leccion.desde...leccion.hasta).filter { !Notas.esNegra($0) }.count
         return GeometryReader { geo in
             let ancho = (geo.size.width - 16) / CGFloat(blancas)
             TecladoView(desde: leccion.desde, hasta: leccion.hasta, pulsadas: [],
-                        anchoBlanca: ancho, alto: min(150, ancho * 5.5),
+                        anchoBlanca: ancho, alto: min(140, ancho * 5.5),
                         colores: colores(paso), nombres: !esEjercicio(paso))
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
         }
-        .frame(height: 150)
+        .frame(height: 140)
         .padding(.bottom, 6)
     }
 
@@ -174,9 +258,10 @@ struct LeccionView: View {
 
     // MARK: - Textos y colores
 
+    /// Pasos en los que se espera que toques (no avanzan solos).
     private func esEjercicio(_ paso: Paso) -> Bool {
-        if case .tocar = paso.tipo { return true }
-        return false
+        if case .explicacion = paso.tipo { return false }
+        return true
     }
 
     private func ayuda(_ paso: Paso) -> Ayuda? {
@@ -185,37 +270,48 @@ struct LeccionView: View {
     }
 
     private func titulo(_ paso: Paso) -> String {
+        if let enunciado = paso.enunciado { return enunciado }
         switch paso.tipo {
         case .explicacion(let titulo, _):
             return titulo
         case .tocar(let ayuda):
             if let acorde = paso.acorde {
                 switch ayuda {
-                case .guiada: return "Toca el acorde de \(acorde)"
-                case .pentagrama: return "¿Qué acorde es? Tócalo"
+                case .guiada: return "Toca \(acorde)"
+                case .pentagrama: return paso.acordeExacto ? "Toca estas notas a la vez" : "¿Qué acorde es? Tócalo"
                 case .nombre: return "Toca \(acorde)"
                 }
             }
             let nota = paso.notas.first ?? 60
+            let nombre = Notas.nombre(nota, bemol: paso.bemol)
             switch ayuda {
-            case .guiada: return "Toca \(Notas.nombre(nota))"
+            case .guiada: return "Toca \(nombre)"
             case .pentagrama: return "¿Qué nota es? Tócala"
             case .nombre:
-                return paso.octavaExacta ? "Toca \(Notas.nombreConOctava(nota))" : "Toca un \(Notas.nombre(nota)) cualquiera"
+                return paso.octavaExacta ? "Toca \(Notas.nombreConOctava(nota, bemol: paso.bemol))" : "Toca un \(nombre) cualquiera"
             }
+        default:
+            return ""
         }
     }
 
     private func muestraPentagrama(_ paso: Paso) -> Bool {
-        if let ayuda = ayuda(paso) { return ayuda != .nombre }
+        if let ayuda = ayuda(paso) { return ayuda != .nombre && !paso.cualquierTecla }
         return paso.pentagrama
     }
 
     private func colores(_ paso: Paso) -> [Int: Color] {
         var c: [Int: Color] = [:]
-        let pista = !esEjercicio(paso) || ayuda(paso) == .guiada || fallosPaso >= 2
-        if pista {
-            for nota in paso.notas { c[nota] = .pista }
+        switch paso.tipo {
+        case .pieza:
+            for nota in pistaPieza { c[nota] = .pista }
+        case .pregunta:
+            break
+        default:
+            let pista = !esEjercicio(paso) || ayuda(paso) == .guiada || fallosPaso >= 2
+            if pista && !paso.cualquierTecla {
+                for nota in paso.notas { c[nota] = .pista }
+            }
         }
         for nota in midi.notasPulsadas { c[Int(nota)] = .acento }
         for (nota, color) in destellos { c[nota] = color }
@@ -225,8 +321,18 @@ struct LeccionView: View {
     // MARK: - Comprobar lo que tocas
 
     private func evaluar(_ nota: Int) {
-        guard !terminada, !bloqueado, let paso, esEjercicio(paso) else { return }
+        guard !terminada, !bloqueado, let paso, case .tocar = paso.tipo else { return }
         let objetivo = paso.notas
+
+        if paso.cualquierTecla {
+            acierto([nota], paso)
+            return
+        }
+
+        if paso.cualquieraDe {
+            if objetivo.contains(where: { $0 % 12 == nota % 12 }) { acierto([nota], paso) } else { error(nota, paso) }
+            return
+        }
 
         if objetivo.count == 1 {
             let buscada = objetivo[0]
@@ -235,27 +341,31 @@ struct LeccionView: View {
             return
         }
 
-        // Acorde: valen en cualquier octava; tienen que sonar todas sus notas y ninguna mas
-        let buscadas = Set(objetivo.map { $0 % 12 })
-        guard buscadas.contains(nota % 12) else {
-            error(nota, paso)
+        let suenan = Set(midi.notasPulsadas.map { Int($0) })
+        if paso.acordeExacto {
+            // Inversiones e intervalos: exactamente esas teclas
+            guard objetivo.contains(nota) else { error(nota, paso); return }
+            if suenan == Set(objetivo) { acierto(objetivo, paso) }
             return
         }
-        let suenan = Set(midi.notasPulsadas.map { Int($0) % 12 })
-        if suenan == buscadas {
-            acierto(midi.notasPulsadas.map { Int($0) }, paso)
+
+        // Acorde: vale en cualquier octava; tienen que sonar todas sus notas y ninguna mas
+        let buscadas = Set(objetivo.map { $0 % 12 })
+        guard buscadas.contains(nota % 12) else { error(nota, paso); return }
+        if Set(suenan.map { $0 % 12 }) == buscadas {
+            acierto(Array(suenan), paso)
         }
     }
 
     private func claveEstadistica(_ paso: Paso) -> String {
-        paso.acorde ?? Notas.nombreConOctava(paso.notas.first ?? 60)
+        paso.acorde ?? Notas.nombreConOctava(paso.notas.first ?? 60, bemol: paso.bemol)
     }
 
     private func acierto(_ notas: [Int], _ paso: Paso) {
         bloqueado = true
         for nota in notas { destellos[nota] = .green }
         mensaje = ["¡Bien!", "¡Eso es!", "¡Perfecto!"].randomElement() ?? "¡Bien!"
-        progreso.anotar(claveEstadistica(paso), acierto: fallosPaso == 0)
+        if !paso.cualquierTecla { progreso.anotar(claveEstadistica(paso), acierto: fallosPaso == 0) }
         let actual = indice
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
             if indice == actual && !terminada { avanzar() }
@@ -267,9 +377,28 @@ struct LeccionView: View {
         fallosPaso += 1
         if fallosPaso == 1 { progreso.anotar(claveEstadistica(paso), acierto: false) }
         destellos[nota] = .red
-        mensaje = "Eso es \(Notas.nombreConOctava(nota))" + (fallosPaso >= 2 ? " · mira la tecla marcada" : "")
+        let motivo = Explicador.motivo(nota, esperadas: Set(paso.notas), bemol: paso.bemol)
+        let revelar = paso.cualquieraDe || !paso.octavaExacta
+        mensaje = (revelar ? "Eso es \(Notas.nombre(nota, bemol: paso.bemol))" : motivo)
+            + (fallosPaso >= 2 ? " · mira la tecla marcada" : "")
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
             if destellos[nota] == .red { destellos[nota] = nil }
+        }
+    }
+
+    private func responder(_ opcion: Int, _ pregunta: Pregunta) {
+        guard opcionBien == nil else { return }
+        if opcion == pregunta.correcta {
+            opcionBien = opcion
+            mensaje = ["¡Bien!", "¡Eso es!", "¡Correcto!"].randomElement() ?? "¡Bien!"
+            let actual = indice
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                if indice == actual && !terminada { avanzar() }
+            }
+        } else {
+            fallos += 1
+            opcionesMal.insert(opcion)
+            mensaje = "No es «\(pregunta.opciones[opcion])». Prueba otra vez."
         }
     }
 
@@ -278,6 +407,9 @@ struct LeccionView: View {
         mensaje = ""
         fallosPaso = 0
         bloqueado = false
+        pistaPieza = []
+        opcionesMal = []
+        opcionBien = nil
         if indice + 1 < pasos.count {
             indice += 1
         } else {
@@ -294,6 +426,9 @@ struct LeccionView: View {
         destellos = [:]
         mensaje = ""
         bloqueado = false
+        pistaPieza = []
+        opcionesMal = []
+        opcionBien = nil
         terminada = false
     }
 }

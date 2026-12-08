@@ -51,7 +51,7 @@ struct InicioView: View {
                         }
                     }
 
-                    Text("Próximamente: sostenidos y bemoles, ritmo con metrónomo y canciones con las dos manos.")
+                    Text("Temario inspirado en el de piano-midi (madiers, licencia MIT). Partitura con la fuente Bravura (SIL OFL).")
                         .font(.footnote)
                         .foregroundColor(.textoSecundario)
                 }

@@ -1,6 +1,8 @@
+import AVFoundation
 import Combine
 import CoreMIDI
 import Foundation
+import QuartzCore
 
 /// Escucha todos los teclados MIDI conectados y publica las notas que estan pulsadas.
 final class MIDIManager: ObservableObject {
@@ -9,7 +11,8 @@ final class MIDIManager: ObservableObject {
     @Published private(set) var registro: [String] = []
 
     /// Avisa de cada tecla que se pulsa (en el hilo principal, despues de actualizar `notasPulsadas`).
-    let pulsaciones = PassthroughSubject<UInt8, Never>()
+    /// `instante` va en el reloj de `CACurrentMediaTime()` (el mismo que el metronomo).
+    let pulsaciones = PassthroughSubject<(nota: UInt8, instante: Double), Never>()
 
     private var cliente = MIDIClientRef()
     private var puerto = MIDIPortRef()
@@ -86,9 +89,13 @@ final class MIDIManager: ObservableObject {
     private static let palabrasPorTipo = [1, 1, 1, 2, 2, 4, 1, 1, 2, 2, 2, 3, 3, 4, 4, 4]
 
     private func procesar(_ lista: UnsafePointer<MIDIEventList>) {
-        var cambios: [(pulsada: Bool, nota: UInt8)] = []
+        var cambios: [(pulsada: Bool, nota: UInt8, instante: Double)] = []
+        let ahora = CACurrentMediaTime()
 
         for paquete in lista.unsafeSequence() {
+            // Momento exacto de la tecla (si el teclado no lo da, ahora mismo)
+            let marca = paquete.pointee.timeStamp
+            let instante = marca == 0 ? ahora : AVAudioTime.seconds(forHostTime: marca)
             let total = min(Int(paquete.pointee.wordCount), 64)
             withUnsafeBytes(of: paquete.pointee.words) { crudo in
                 let palabras = crudo.bindMemory(to: UInt32.self)
@@ -102,9 +109,9 @@ final class MIDIManager: ObservableObject {
                         let nota = UInt8((palabra >> 8) & 0x7F)
                         let fuerza = UInt8(palabra & 0x7F)
                         if estado == 0x90 && fuerza > 0 {
-                            cambios.append((true, nota))
+                            cambios.append((true, nota, instante))
                         } else if estado == 0x80 || estado == 0x90 {
-                            cambios.append((false, nota))
+                            cambios.append((false, nota, instante))
                         }
                     }
                     i += MIDIManager.palabrasPorTipo[tipo]
@@ -117,7 +124,7 @@ final class MIDIManager: ObservableObject {
             for cambio in cambios {
                 if cambio.pulsada {
                     self.notasPulsadas.insert(cambio.nota)
-                    self.pulsaciones.send(cambio.nota)
+                    self.pulsaciones.send((nota: cambio.nota, instante: cambio.instante))
                 } else {
                     self.notasPulsadas.remove(cambio.nota)
                 }

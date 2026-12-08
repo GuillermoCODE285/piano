@@ -43,8 +43,8 @@ struct CancionView: View {
         .overlay {
             if rep.terminada { resultado }
         }
-        .onReceive(midi.pulsaciones) { nota in
-            rep.pulsar(Int(nota))
+        .onReceive(midi.pulsaciones) { evento in
+            rep.pulsar(Int(evento.nota))
         }
         .onDisappear { rep.pausar() }
     }

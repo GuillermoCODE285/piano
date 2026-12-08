@@ -24,13 +24,28 @@ usan la dirección noreply de GitHub (configurada solo en este repo). Revisar `g
 - El teclado se encoge para caber entero en el ancho de la pantalla (sin desplazamiento).
 
 - Teclado del usuario: 88 teclas. "Tocar libre" (`ContentView`) enseña las 88 encogidas al ancho.
-- **Lecciones** (estilo Simply Piano / Duolingo; el usuario quiere aprender a la vez partitura, teclas y acordes):
-  `Curso.swift` (unidades → lecciones → pasos: explicación o "tocar" con ayuda guiada / pentagrama / nombre),
-  `LeccionView.swift` (comprueba lo que se toca con `midi.pulsaciones`; 2 fallos → enseña la tecla; estrellas:
-  0 fallos = 3, ≤3 = 2, resto 1), `InicioView.swift` (camino; cada lección se desbloquea al terminar la anterior),
-  `Progreso.swift` (estrellas y aciertos/fallos por nota en UserDefaults). Acordes: valen en cualquier octava.
-- Partitura: `Pentagrama.swift` dibuja con la fuente **Bravura** (SMuFL, SIL OFL; `Recursos/Bravura.otf`, licencia al
-  lado) por Core Text: 1 cuerpo = 4 espacios; origen de la clave de sol en la 2.ª línea, de fa en la 4.ª; redondas.
+- **Lecciones** (estilo Simply Piano / Duolingo; el usuario quiere aprender a la vez partitura, teclas y acordes).
+  **Temario (8/12/2026) basado en el de madiers/piano-midi (MIT)**, 15 unidades / ~75 lecciones: primeros pasos,
+  ritmo, posición de Do (derecha e izquierda), lectura por notas de referencia (Do central, Sol, Fa), intervalos,
+  corcheas, manos juntas, sostenidos/bemoles, acordes (mayor/menor, inversiones), progresiones, escalas (paso del
+  pulgar), Fa mayor, Sol mayor, repaso. **Los ids de las lecciones no se cambian** (guardan las estrellas; las del
+  temario antiguo `u1l1`… se reutilizaron). Desbloqueo: primera, ya hecha o anterior hecha.
+  `Curso.swift`: tipos de paso = explicación (avanza sola: 2 s + 0,25 s/palabra, con barra y botón), tocar (nota,
+  acorde, "cualquiera de", acorde exacto para inversiones; ayuda guiada / pentagrama / nombre), pieza (con o sin
+  metrónomo; `cualquierTecla` para ritmo) y pregunta (botones; con partitura o sonido). Figuras como texto:
+  `f("do4/1@1 re4/0.5 -/2 do4+mi4+sol4/4 fa#4/1 sib3/2")` (nota/pulsos@dedo).
+  `LeccionView.swift` (2 fallos → enseña la tecla; explica el fallo con `Explicador`: otra octava, falta/sobra
+  alteración, tecla de al lado; estrellas 0 fallos = 3, ≤3 = 2, resto 1), `PiezaView.swift` (sin metrónomo: en orden;
+  con metrónomo: compás de cuenta, ±0,12 s bien, ±0,24 s casi, ventana ≤0,4 s; aprobada con ≥75 % a tiempo; dice si
+  tiendes a adelantarte), `Progreso.swift` (UserDefaults).
+- **Audio** (`Audio.swift`): `Metronomo` = un compás de clics en bucle en `AVAudioPlayerNode` programado por hora
+  del sistema; tiempos en el reloj de `CACurrentMediaTime()` (+ latencia de salida), igual que las teclas MIDI
+  (`midi.pulsaciones` manda `(nota, instante)` con la marca de tiempo del paquete). `Sintetizador` = notas con
+  armónicos para los ejercicios de oído. "Tocar libre" tiene metrónomo (bpm 40–200, 2/4, 3/4, 4/4).
+- Partitura: `Partitura.swift` dibuja con la fuente **Bravura** (SMuFL, SIL OFL; `Recursos/Bravura.otf`, licencia al
+  lado) por Core Text: 1 cuerpo = 4 espacios; cabezas centradas en su línea base; plicas a mano (3,5 espacios),
+  banderas, puntillos, silencios, compás, armadura (±1), alteraciones (con becuadro si contradice la armadura),
+  segundas desplazadas, dedos, pentagrama doble y sistemas que pasan de página según el pulso actual.
 
 - **Canciones con notas cayendo** (estilo Synthesia): `CancionesView` (lista), `CancionView` (Canvas + teclado
   alineados con `TecladoView.marco`), `Reproductor` (reloj con CADisplayLink; modo Espera = se para hasta tocar

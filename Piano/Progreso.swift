@@ -19,9 +19,11 @@ final class Progreso: ObservableObject {
         almacen.set(estrellas, forKey: "estrellas")
     }
 
+    /// Abierta si es la primera, si ya la hiciste o si hiciste la anterior.
+    /// (Las lecciones del temario antiguo conservan su id: lo ya hecho sigue contando aunque haya cambiado de sitio.)
     func desbloqueada(_ leccion: Leccion) -> Bool {
         guard let i = Curso.todas.firstIndex(where: { $0.id == leccion.id }) else { return false }
-        return i == 0 || estrellas[Curso.todas[i - 1].id] != nil
+        return i == 0 || estrellas[leccion.id] != nil || estrellas[Curso.todas[i - 1].id] != nil
     }
 
     /// Aciertos y fallos por nota o acorde (para repasar lo que mas cuesta en el plan diario).
