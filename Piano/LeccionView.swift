@@ -16,6 +16,7 @@ struct LeccionView: View {
     @State private var mensaje = ""
     @State private var bloqueado = false
     @State private var terminada = false
+    @State private var cuentaAtras: CGFloat = 0
 
     private var paso: Paso? {
         pasos.indices.contains(indice) ? pasos[indice] : nil
@@ -43,6 +44,21 @@ struct LeccionView: View {
         .onReceive(midi.pulsaciones) { nota in
             evaluar(Int(nota))
         }
+        .task(id: "\(indice)-\(pasos.count)-\(terminada)") {
+            await avanceAutomatico()
+        }
+    }
+
+    /// Las explicaciones pasan solas: 2 s + un cuarto de segundo por palabra (lo que se tarda en leerlas).
+    private func avanceAutomatico() async {
+        cuentaAtras = 0
+        guard !terminada, let paso, case .explicacion(let titulo, let texto) = paso.tipo else { return }
+        let palabras = (titulo + " " + texto).split(separator: " ").count
+        let segundos = 2.0 + Double(palabras) * 0.25
+        withAnimation(.linear(duration: segundos)) { cuentaAtras = 1 }
+        let actual = indice
+        try? await Task.sleep(nanoseconds: UInt64(segundos * 1_000_000_000))
+        if !Task.isCancelled && indice == actual && !terminada { avanzar() }
     }
 
     // MARK: - Partes de la pantalla
@@ -87,9 +103,9 @@ struct LeccionView: View {
 
             if muestraPentagrama(paso) {
                 PentagramaView(clave: paso.clave, notas: paso.notas)
-                    .frame(width: 240, height: 100)
-                    .padding(.vertical, 4)
-                    .padding(.horizontal, 8)
+                    .frame(maxWidth: 380, minHeight: 90, idealHeight: 170, maxHeight: 180)
+                    .padding(.vertical, 6)
+                    .padding(.horizontal, 12)
                     .background(Color.superficie)
                     .cornerRadius(12)
             }
@@ -100,9 +116,17 @@ struct LeccionView: View {
                 .frame(height: 20)
 
             if !esEjercicio(paso) {
-                Button("Continuar") { avanzar() }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.acento)
+                // Avanza solo; la barra se va llenando y "Continuar" sirve para no esperar
+                VStack(spacing: 6) {
+                    Button("Continuar") { avanzar() }
+                        .buttonStyle(.borderedProminent)
+                        .tint(.acento)
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(Color.superficie2)
+                        Capsule().fill(Color.acento).frame(width: 120 * cuentaAtras)
+                    }
+                    .frame(width: 120, height: 3)
+                }
             }
             Spacer(minLength: 0)
         }

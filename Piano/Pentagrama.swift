@@ -47,7 +47,8 @@ struct PentagramaView: View {
 
     var body: some View {
         Canvas { ctx, size in
-            let s = min(size.height / 12, size.width / 22)   // espacio entre lineas
+            // Espacio entre lineas: cabe la clave de sol y hasta dos lineas adicionales arriba y abajo
+            let s = min(size.height / 9.5, size.width / 16)
             let abajo = size.height / 2 + 2 * s              // y de la linea de abajo
             let grosor = max(1, s * 0.12)
 
